@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Noto+Sans:wght@400;700&display=swap');
+
+@theme {
+  --color-plus-primary: #E62429;
+  --color-plus-secondary: #FBB03B;
+  --color-plus-bg: #1A202C;
+
+  --font-bangers: "Bangers", system-ui;
+  --font-noto: "Noto Sans", system-ui;
+}
+
+@layer utilities {
+  .skew-mha {
+    transform: skew(-7deg);
+  }
+}
