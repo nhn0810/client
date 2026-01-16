@@ -1,6 +1,5 @@
-@import "tailwindcss";
-
 @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Noto+Sans:wght@400;700&display=swap');
+@import "tailwindcss";
 
 @theme {
   --color-plus-primary: #E62429;
@@ -15,4 +14,13 @@
   .skew-mha {
     transform: skew(-7deg);
   }
+}
+
+/* Window Drag Regions */
+.drag-region {
+  -webkit-app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
 }

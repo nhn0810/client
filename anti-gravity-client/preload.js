@@ -13,6 +13,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
         set: (key, value) => ipcRenderer.invoke('storage:set', key, value),
         delete: (key) => ipcRenderer.invoke('storage:delete', key),
     },
+    // T2.4: Window Controls
+    windowMin: () => ipcRenderer.send('window-min'),
+    windowClose: () => ipcRenderer.send('window-close'),
 });
 
 /**
