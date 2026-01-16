@@ -1,144 +1,241 @@
-# Implementation Tasks: Plus Ultra Hub
+# Atomic Implementation Tasks: Plus Ultra Hub
 
 ## Step 1. Foundation (Infra & Setup)
 
-### T1.1
-- **Title**: Electron Main/Renderer IPC & Secure Store Setup
+### T1.1: Environment & IPC Core
+- **Title**: Configure API & Main Process Basics
 - **Dependencies**: None
 - **Details**: 
-  - Configure `main.js` webPreferences with `contextIsolation: true`, `nodeIntegration: false`.
-  - Create `preload.js` to expose `window.electronAPI`.
-  - Install `electron-store`.
-  - Expose safe methods: `store.get`, `store.set`, `app.getVersion`.
-- **DoD**: Renderer can successfully read/write a value to `electron-store` and log the app version via `window.electronAPI`.
+  - Modify `main.js`: Set `webPreferences: { preload: ..., contextIsolation: true, nodeIntegration: false }`.
+  - Create `preload.js` (empty for now, just linked).
+  - Verify console launch without errors.
+- **DoD**: App runs, `window.electronAPI` is undefined (safe), DevTools opens.
 
-### T1.2
-- **Title**: Tailwind v4 Integration & MHA Theme Variables
+### T1.2: ContextBridge & Security
+- **Title**: Expose Secure API via Preload
 - **Dependencies**: T1.1
-- **Details**:
-  - Install Tailwind v4 (vite plugin).
-  - In `index.css`, use `@theme` block.
-  - Define colors: `--color-plus-primary` (#E62429), `--color-plus-secondary` (#FBB03B), `--color-plus-bg` (#1A202C).
-  - Define utils: `.skew-mha` (`transform: skew(-7deg)`).
-- **DoD**: A test button with class `bg-plus-primary skew-mha` renders correctly with the specified color and tilt.
+- **Details**: 
+  - In `preload.js`: Use `contextBridge.exposeInMainWorld('electronAPI', { ... })`.
+  - Add `getAppVersion()` method referencing `process.env.npm_package_version`.
+- **DoD**: `console.log(window.electronAPI.getAppVersion())` prints version in Renderer.
 
-### T1.3
-- **Title**: UserContext & Global State Initialization
-- **Dependencies**: T1.1 (Store access)
-- **Details**:
-  - Create `src/context/UserContext.tsx`.
-  - Properties: `user` (User | null), `isAuthenticated` (bool), `token` (string).
-  - Methods: `login(mockCredentials)`, `logout()`.
-  - Hardcode "Dummy Data" for initial development (Deku, Lvl 45).
-- **DoD**: `App.jsx` wraps content in `UserProvider`. A child component displays "Logged in as: Deku" after initialization.
+### T1.3: Electron Store Persistence
+- **Title**: Integrate electron-store
+- **Dependencies**: T1.2
+- **Details**: 
+  - Install `electron-store`.
+  - IPC Main: Listen for `storage-get`, `storage-set`.
+  - Preload: Expose `store: { get: ..., set: ... }`.
+- **DoD**: Value saved in Component A persists after app restart and is readable in Component B.
+
+### T1.4: Tailwind v4 Setup
+- **Title**: Install & Configure Tailwind v4
+- **Dependencies**: T1.1
+- **Details**: 
+  - Install `@tailwindcss/vite` plugin.
+  - Update `vite.config.js`.
+  - Reset `index.css` with `@import "tailwindcss";`.
+- **DoD**: `<div class="bg-red-500">` renders red background.
+
+### T1.5: MHA Theme Definition
+- **Title**: Global Theme Variables
+- **Dependencies**: T1.4
+- **Details**: 
+  - `index.css` `@theme` block.
+  - `--color-plus-primary: #E62429`.
+  - `--color-plus-secondary: #FBB03B`.
+  - `--color-plus-bg: #1A202C`.
+  - Custom utility: `.skew-mha { transform: skew(-7deg); }`.
+- **DoD**: Element with `bg-plus-primary skew-mha` renders correct color and tilt.
+
+### T1.6: UserContext Scaffold
+- **Title**: Create UserContext
+- **Dependencies**: T1.1
+- **Details**: 
+  - `src/context/UserContext.jsx`.
+  - `createContext`, `UserProvider`.
+  - State: `user` (null).
+- **DoD**: App wraps `UserProvider`. React DevTools shows Context Provider.
+
+### T1.7: Mock Auth Logic
+- **Title**: Implement Dummy Login
+- **Dependencies**: T1.6, T1.3
+- **Details**: 
+  - `login()` method in Context.
+  - Sets dummy user `{ name: "Deku", level: 45 }`.
+  - Persist token/user to `electron-store` (via T1.3).
+- **DoD**: Refreshing page maintains "One for All" user session.
 
 ## Step 2. Layout Structure
 
-### T2.1
-- **Title**: Frameless Window & Custom Titlebar
-- **Dependencies**: T1.2 (Theme)
-- **Details**:
-  - Main Process: `frame: false`, `titleBarStyle: 'hidden'`.
-  - Component `TitleBar.jsx`:
-    - Height: `32px`.
-    - CSS: `-webkit-app-region: drag` for container.
-    - CSS: `-webkit-app-region: no-drag` for buttons (Minimize, Close).
-    - Close Button: Red background on hover.
-    - IPC: Send `window-min`, `window-close` events.
-- **DoD**: Application launches without OS chrome. Dragging top bar moves window. Close button quits app.
+### T2.1: Main Window Config
+- **Title**: Enable Frameless Window
+- **Dependencies**: T1.1
+- **Details**: 
+  - `main.js`: `titleBarStyle: 'hidden'`, `frame: false`.
+  - `webPreferences`: `transparent: true` (optional, keep false for performance if not needed, stick to bg color).
+- **DoD**: Standard OS title bar is gone.
 
-### T2.2
-- **Title**: League-style Main Grid Layout
-- **Dependencies**: T2.1 (Sits below Titlebar)
-- **Details**:
-  - `App.jsx` layout container.
-  - CSS Grid:
-    - Top: `60px` (Nav)
-    - Right: `250px` (Social)
-    - Center: `1fr` (Content)
-  - Ensure `overflow-hidden` on body to prevent scrollbars on the window frame.
-- **DoD**: Three colored rectangles (Nav, Main, Social) occupy the correct screen areas and resize responsively.
+### T2.2: Titlebar Layout
+- **Title**: Custom Titlebar HTML/CSS
+- **Dependencies**: T2.1, T1.5
+- **Details**: 
+  - Component `TitleBar.jsx`.
+  - Height `32px`, `bg-plus-bg`.
+  - Flexbox layout.
+- **DoD**: Dark bar appears at top of app.
+
+### T2.3: Window Drag Implementation
+- **Title**: Drag Region Logic
+- **Dependencies**: T2.2
+- **Details**: 
+  - CSS: `.drag-region { -webkit-app-region: drag; }`.
+  - Apply to Titlebar container.
+- **DoD**: Window can be moved by dragging the custom bar.
+
+### T2.4: Window Controls
+- **Title**: Minimize & Close Buttons
+- **Dependencies**: T2.3, T1.2 (IPC)
+- **Details**: 
+  - IPC: `window-min`, `window-close`.
+  - Buttons in Titlebar: `-webkit-app-region: no-drag`.
+  - Hover effects (Red for close).
+- **DoD**: Close button terminates app. Minimize works. Buttons are clickable (not draggable).
+
+### T2.5: App Shell Grid
+- **Title**: Global Grid Layout
+- **Dependencies**: T2.1, T1.5
+- **Details**: 
+  - `App.jsx` container: `h-screen`, `overflow-hidden`.
+  - CSS Grid: `grid-template-areas: "nav" "main" "social"`. (Or Flex row/col structure).
+  - Top `60px`, Right `250px`.
+- **DoD**: 3 distinct border-boxed regions (Nav, Main, Social) cover 100% viewport.
 
 ## Step 3. Core UI Components
 
-### T3.1
-- **Title**: 'MISSION START' (Play) Button
-- **Dependencies**: T2.2 (Placement), T1.2 (Theme)
-- **Details**:
-  - Component `PlayButton.jsx` in Nav.
-  - Style: `bg-plus-primary`, `text-white`, `font-black`, `uppercase`.
-  - Transform: `skew(-10deg)`.
-  - Hover: `scale(1.05)`, brighten background.
-  - Animation: CSS keyframes for a slight "jolt" or "shake" on click.
-- **DoD**: Button appears in Nav area. Hover effects trigger smoothly. Click logs "Initiating Match..." to console.
+### T3.1: Play Button Structure
+- **Title**: Play Button Component
+- **Dependencies**: T2.5, T1.5
+- **Details**: 
+  - `PlayButton.jsx`.
+  - `bg-plus-primary`, `text-white`.
+  - Positioned in Nav area.
+- **DoD**: Red "PLAY" button visible in top-left or top-center.
 
-### T3.2
-- **Title**: Hero License Profile Card
-- **Dependencies**: T1.3 (Data), T1.2 (Theme)
-- **Details**:
-  - Component `ProfileCard.jsx`.
-  - Consumes `UserContext`.
-  - Layout: Left Image (Circle or Hexagon mask), Right Text (Name, Level).
-  - XP Bar: `div` with `width: ${current/max}%` and gradient background.
-- **DoD**: Component displays user "Deku" and Level 45. Manually changing context data updates the XP bar width.
+### T3.2: Play Button Interaction
+- **Title**: Play Button Animations
+- **Dependencies**: T3.1
+- **Details**: 
+  - Hover: Scale 1.05.
+  - Active: Scale 0.95.
+  - Sound: (Optional log "Click").
+- **DoD**: Button feels responsive.
 
-### T3.3
-- **Title**: Social List Sidebar
-- **Dependencies**: T1.3 (Friends Data), T1.2 (Styles)
-- **Details**:
-  - Component `SocialList.jsx` in Right panel.
-  - Header: "ALLIES" (Bold, MHA font).
-  - List: Map through `dummyFriends` array.
-  - Item: Avatar + Name + Status Dot (Green/Yellow/Grey).
-- **DoD**: Sidebar renders a list of 3-5 dummy friends with correct status colors.
+### T3.3: Profile Card Layout
+- **Title**: Hero License Container
+- **Dependencies**: T2.5
+- **Details**: 
+  - `ProfileCard.jsx`.
+  - Fixed size card (e.g., 200x120px) in Nav or Social area.
+  - Styles: Rounded corners vs Sharp corners (MHA uses both, stick to sharp/angled).
+- **DoD**: Empty card container rendered.
+
+### T3.4: Profile Data Binding
+- **Title**: Bind UserContext to Profile
+- **Dependencies**: T3.3, T1.6
+- **Details**: 
+  - Consume `UserContext`.
+  - Display `user.name`, `user.level`.
+  - XP Bar visual width calculation.
+- **DoD**: "Deku" and Level 45 displayed on card.
+
+### T3.5: Social List Layout
+- **Title**: Social Sidebar Structure
+- **Dependencies**: T2.5
+- **Details**: 
+  - `SocialSidebar.jsx`.
+  - Header "ALLIES".
+  - Scrollable container.
+- **DoD**: Right panel has header and empty scroll area.
+
+### T3.6: Friend List Rendering
+- **Title**: Friend Item Component
+- **Dependencies**: T3.5
+- **Details**: 
+  - `FriendItem.jsx`.
+  - Props: `name`, `status`, `avatar`.
+  - Visual: Status indicator color (Green/Yellow).
+- **DoD**: Hardcoded list of 3 friends renders correctly.
 
 ## Step 4. Logic & Bridge
 
-### T4.1
-- **Title**: SignalR Connectivity Service
-- **Dependencies**: T1.1 (Env)
-- **Details**:
-  - Install `@microsoft/signalr`.
-  - Create `services/SignalRService.ts`.
-  - Implement `startConnection()`, `stopConnection()`.
-  - Add listeners: `HubConnection.on("MatchFound", callback)`.
-  - Handle auto-reconnect logic.
-- **DoD**: App startup logs "SignalR Connected" (or "Mock SignalR Active"). Can manually trigger a mock "MatchFound" event affecting the console.
+### T4.1: SignalR Setup
+- **Title**: Install & Connect SignalR
+- **Dependencies**: T1.1
+- **Details**: 
+  - `npm install @microsoft/signalr`.
+  - `services/signalr.js`.
+  - `connection.start()`.
+- **DoD**: Connection success log in console.
 
-### T4.2
-- **Title**: Matchmaking State Machine
-- **Dependencies**: T4.1, T1.3
-- **Details**:
-  - Custom Hook `useMatchmaking`.
-  - Local State: `status` ('IDLE' | 'SEARCHING' | 'FOUND' | 'ACCEPTED').
-  - Trigger `SignalRService.invoke("FindMatch")` on Search.
-  - Listen for "MatchFound" -> Transition to 'FOUND'.
-- **DoD**: Clicking Play Button changes state to SEARCHING. Mock event changes to FOUND.
+### T4.2: Matchmaking Store
+- **Title**: Matchmaking State Management
+- **Dependencies**: T4.1
+- **Details**: 
+  - `MatchmakingContext` or `useMatchmaking` hook.
+  - States: `Idle`, `Queue`, `Found`.
+- **DoD**: State variable changes when methods are called.
 
-### T4.3
-- **Title**: Unity Process Launcher Implementation
-- **Dependencies**: T4.2 (Trigger), T1.1 (IPC)
-- **Details**:
-  - Main Process: `ipcMain.handle('launch-game', ...)`
-  - Use `child_process.execFile` or `spawn`.
-  - Path: Valid path to a dummy Unity executable or Notepad for testing.
-  - Args: `--token [jwt]`.
-- **DoD**: Triggering launch from client opens the target executable (e.g., Notepad) on the host machine.
+### T4.3: Matchmaking Logic Flow
+- **Title**: Queue Interaction
+- **Dependencies**: T4.2
+- **Details**: 
+  - Wiring Play Button -> `Matchmaking.findMatch()`.
+  - SignalR `.on('MatchFound')` -> Set State `Found`.
+- **DoD**: Click Play -> Wait -> Simulate Event -> UI shows "Match Found".
+
+### T4.4: Unity Protocol Handler
+- **Title**: URI Scheme Registration
+- **Dependencies**: T1.1
+- **Details**: 
+  - Main Process: `app.setAsDefaultProtocolClient('plusultra')`.
+  - Handle `open-url` event.
+- **DoD**: Distinguish if app was opened via `plusultra://`.
+
+### T4.5: Unity Launcher
+- **Title**: Spawn Game Process
+- **Dependencies**: T4.4
+- **Details**: 
+  - `child_process.spawn`.
+  - Args: `--token xyz`.
+- **DoD**: Launch notepad.exe (dummy) from client with arguments.
 
 ---
 
 ```json
 [
-  { "id": "T1.1", "title": "Electron IPC Setup", "deps": "None" },
-  { "id": "T1.2", "title": "Tailwind Theme", "deps": "T1.1" },
-  { "id": "T1.3", "title": "UserContext", "deps": "T1.1" },
-  { "id": "T2.1", "title": "Frameless Window", "deps": "T1.2" },
-  { "id": "T2.2", "title": "Grid Layout", "deps": "T2.1" },
-  { "id": "T3.1", "title": "Play Button", "deps": "T2.2" },
-  { "id": "T3.2", "title": "Profile Card", "deps": "T1.3" },
-  { "id": "T3.3", "title": "Social Sidebar", "deps": "T1.3" },
-  { "id": "T4.1", "title": "SignalR Service", "deps": "T1.1" },
-  { "id": "T4.2", "title": "Matchmaking Logic", "deps": "T4.1" },
-  { "id": "T4.3", "title": "Unity Launcher", "deps": "T1.1" }
+  { "id": "T1.1", "title": "Environment & IPC Core", "deps": "None" },
+  { "id": "T1.2", "title": "ContextBridge & Security", "deps": "T1.1" },
+  { "id": "T1.3", "title": "Electron Store Persistence", "deps": "T1.2" },
+  { "id": "T1.4", "title": "Tailwind v4 Setup", "deps": "T1.1" },
+  { "id": "T1.5", "title": "Theme Variables", "deps": "T1.4" },
+  { "id": "T1.6", "title": "UserContext Scaffold", "deps": "T1.1" },
+  { "id": "T1.7", "title": "Mock Auth Logic", "deps": "T1.6, T1.3" },
+  { "id": "T2.1", "title": "Main Window Config", "deps": "T1.1" },
+  { "id": "T2.2", "title": "Titlebar Layout", "deps": "T2.1, T1.5" },
+  { "id": "T2.3", "title": "Window Drag", "deps": "T2.2" },
+  { "id": "T2.4", "title": "Window Controls", "deps": "T2.3, T1.2" },
+  { "id": "T2.5", "title": "App Shell Grid", "deps": "T2.1, T1.5" },
+  { "id": "T3.1", "title": "Play Button Structure", "deps": "T2.5, T1.5" },
+  { "id": "T3.2", "title": "Play Button Interaction", "deps": "T3.1" },
+  { "id": "T3.3", "title": "Profile Card Layout", "deps": "T2.5" },
+  { "id": "T3.4", "title": "Profile Data Binding", "deps": "T3.3, T1.6" },
+  { "id": "T3.5", "title": "Social List Layout", "deps": "T2.5" },
+  { "id": "T3.6", "title": "Friend List Rendering", "deps": "T3.5" },
+  { "id": "T4.1", "title": "SignalR Setup", "deps": "T1.1" },
+  { "id": "T4.2", "title": "Matchmaking Store", "deps": "T4.1" },
+  { "id": "T4.3", "title": "Matchmaking Logic Flow", "deps": "T4.2" },
+  { "id": "T4.4", "title": "Unity Protocol Handler", "deps": "T1.1" },
+  { "id": "T4.5", "title": "Unity Launcher", "deps": "T4.4" }
 ]
 ```
