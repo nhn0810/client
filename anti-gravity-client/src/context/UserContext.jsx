@@ -11,6 +11,12 @@ export const UserProvider = ({ children }) => {
         // Mocking auth check delay
         const initAuth = async () => {
             setTimeout(() => {
+                setUser({
+                    name: "Deku",
+                    level: 45,
+                    xp: 75, // 75%
+                    avatar: null // Placeholder
+                });
                 setLoading(false);
             }, 500);
         };

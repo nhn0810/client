@@ -1,12 +1,21 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
 import './App.css'
 import TitleBar from './components/TitleBar'
+import PlayButton from './components/PlayButton'
+import ProfileCard from './components/ProfileCard'
+import SocialSidebar from './components/SocialSidebar'
 import { UserProvider } from './context/UserContext'
+import signalRService from './services/signalr'
 
 function App() {
   const [count, setCount] = useState(0)
+
+  useEffect(() => {
+    // T4.1: Helper to verify SignalR Service
+    signalRService.startConnection();
+  }, []);
 
   return (
     <UserProvider>
@@ -32,8 +41,9 @@ function App() {
 
           <div className="flex-1 flex flex-col min-w-0">
             {/* Top Nav */}
-            <div className="h-[60px] border-b-2 border-plus-primary/20 bg-black/20 flex items-center px-6">
-              <span className="text-white/50 italic">Navigation Placeholder (T2.5)</span>
+            <div className="h-[60px] border-b-2 border-plus-primary/20 bg-black/20 flex items-center px-6 justify-between">
+              <PlayButton />
+              <ProfileCard />
             </div>
 
             {/* Main Content */}
@@ -57,15 +67,7 @@ function App() {
           </div>
 
           {/* Social Panel (Right) */}
-          <div className="w-[250px] border-l-2 border-plus-primary/20 bg-black/40 flex flex-col">
-            <div className="p-4 border-b border-gray-700">
-              <h3 className="font-bangers text-lg text-plus-secondary tracking-widest">Social</h3>
-            </div>
-            <div className="flex-1 p-4">
-              {/* // TODO: [BACKEND_INTEGRATION] - Fetch Friend List API */}
-              <div className="text-sm text-gray-500">Friend List Offline</div>
-            </div>
-          </div>
+          <SocialSidebar />
 
         </div>
       </div>

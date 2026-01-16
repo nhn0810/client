@@ -24,3 +24,41 @@
 .no-drag {
   -webkit-app-region: no-drag;
 }
+
+@keyframes detroit-smash {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  25% {
+    transform: translate(-2px, 2px) rotate(-1deg);
+  }
+
+  50% {
+    transform: translate(2px, -2px) rotate(1deg);
+  }
+
+  75% {
+    transform: translate(-2px, -2px) rotate(0deg);
+  }
+
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+.animate-detroit-smash {
+  animation: detroit-smash 0.3s cubic-bezier(.36, .07, .19, .97) both;
+}
+
+.hover-flash {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 70%);
+  background-size: 200% 200%;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.group:hover .hover-flash {
+  opacity: 100;
+}
